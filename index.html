@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Muthu Cabs - Invoice</title>
+<meta name="theme-color" content="#ffc61a">
+<meta property="og:title" content="Muthu Cabs - Trip Invoice">
+<meta property="og:description" content="View your trip details, total fare and payment status.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23ffc61a'/%3E%3Ctext x='32' y='43' font-size='30' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23161616'%3EMC%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script defer src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha256-6H5VB5QyLldKH9oMFUmjxw2uWpPZETQXpCkBaDjquMs=" crossorigin=""></script>
+<script defer src="https://unpkg.com/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=" crossorigin=""></script>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f2f2f2; color: #161616; }
@@ -36,7 +41,7 @@
   .pin { background: #161616; color: #fff; border: 2px solid #ffc61a; border-radius: 50%; font: bold 11px/20px system-ui; text-align: center; }
   .route { position: relative; aspect-ratio: 700 / 340; overflow: hidden; border: 1px solid #ccc; border-radius: 4px; background: #eee; break-inside: avoid; }
   .route img { position: absolute; }
-  .route svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .route svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
   .route small { position: absolute; right: 0; bottom: 0; background: #fffc; font-size: 10px; padding: 1px 4px; }
   .credit { font-size: 11px; color: #888; margin: 8px 0 0; text-align: center; }
   #error { color: #b00020; font-size: 14px; font-weight: 600; margin: 8px 0; }
@@ -67,14 +72,48 @@
   .status.no .grand { background: #ffd3cf; color: #8f0012; }
   .thanks { text-align: center; color: #666; margin: 0; font-size: 12px; }
 
+  /* Phones. Screen only, so the printed page keeps the full table. */
   @media screen and (max-width: 520px) {
+    main { padding: 8px 8px 24px; }
+    .card { padding: 14px; margin-bottom: 8px; }
+    input { min-height: 46px; }
+    button { min-height: 48px; }
+    .trip-head button { min-height: 38px; padding: 6px 14px; font-size: 14px; }
+    body:not(.view) { padding-bottom: 80px; }
+    #bar { display: flex; gap: 8px; position: fixed; z-index: 1000; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); }
+    #bar button { margin: 0; box-shadow: 0 2px 10px #0004; }
+    body:has(input:not([type=radio]):focus) #bar { visibility: hidden; } /* out of the keyboard's way */
+
     .brand { font-size: 19px; letter-spacing: 0; white-space: nowrap; }
     header svg { width: 48px; height: 48px; }
     .ref { font-size: 12px; }
-    #invoice table { font-size: 11px; }
-    #invoice th, #invoice td { padding: 6px 2px; }
-    #invoice th { font-size: 10px; }
+
+    /* Each trip becomes its own box instead of a seven column row. */
+    #invoice:not(.pdf) table, #invoice:not(.pdf) tbody { display: block; border: 0; font-size: 15px; }
+    #invoice:not(.pdf) thead, #invoice:not(.pdf) colgroup { display: none; }
+    #invoice:not(.pdf) tbody tr { display: grid; grid-template-columns: 1fr 1fr 1fr; border: 1px solid #ccc; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+    #invoice:not(.pdf) td { border: 0; padding: 6px 10px; }
+    #invoice:not(.pdf) td:nth-child(n) { text-align: left; }
+    #invoice:not(.pdf) td::before { display: block; font-size: 11px; color: #666; text-transform: uppercase; }
+    #invoice:not(.pdf) td:nth-child(1) { grid-column: 1 / -1; background: #fff4cc; font-weight: 700; }
+    #invoice:not(.pdf) td:nth-child(1)::before { content: "Trip "; display: inline; font-size: inherit; color: inherit; text-transform: none; }
+    #invoice:not(.pdf) td:nth-child(2), #invoice:not(.pdf) td:nth-child(3) { grid-column: 1 / -1; }
+    #invoice:not(.pdf) td:nth-child(2)::before { content: "Pickup"; }
+    #invoice:not(.pdf) td:nth-child(3)::before { content: "Drop"; }
+    #invoice:not(.pdf) td:nth-child(4)::before { content: "Start km"; }
+    #invoice:not(.pdf) td:nth-child(5)::before { content: "Close km"; }
+    #invoice:not(.pdf) td:nth-child(6)::before { content: "Km"; }
+    #invoice:not(.pdf) td:nth-child(7) { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee; font-size: 17px; font-weight: 700; }
+    #invoice:not(.pdf) td:nth-child(7)::before { content: "Fare"; }
+
+    .summary { flex-direction: column-reverse; align-items: stretch; }
+    .totals, .totals.status { width: 100%; }
   }
+
+  /* The copy that is turned into a PDF: always the A4 layout. */
+  #invoice.pdf { position: absolute; left: -10000px; top: 0; width: 794px; min-height: 1122px; margin: 0; padding: 45px; border-radius: 0; box-shadow: none; }
+  #invoice.pdf .thanks { margin-top: auto; border-top: 1px solid #ccc; padding-top: 10px; }
+  #invoice.pdf .route.tall { width: 60%; align-self: center; }
 
   [hidden] { display: none !important; }
   /* Zero page margin also drops the browser's own URL and date lines. */
@@ -88,6 +127,7 @@
     #invoice table { font-size: 14px; }
     #invoice th { font-size: 12px; }
     #invoice th, #invoice td { padding: 12px 6px; }
+    .route.tall { width: 60%; align-self: center; } /* phone-shaped map, kept to one page */
     .thanks { margin-top: auto; border-top: 1px solid #ccc; padding-top: 10px; }
   }
 </style>
@@ -136,7 +176,10 @@
 
   <div id="actions">
     <div id="error" role="alert"></div>
-    <button type="button" class="wa" id="send">Send to WhatsApp</button>
+    <div id="bar">
+      <button type="button" class="wa" id="pdf">Send PDF</button>
+      <button type="button" id="send">Send message</button>
+    </div>
     <button type="button" id="print">Print / Save as PDF</button>
     <button type="button" id="reset">New invoice</button>
   </div>
@@ -260,8 +303,8 @@ function whatsappNumber(raw) {
   return n.length >= 11 && n.length <= 15 ? n : '';
 }
 
-function problem(d) {
-  if (!whatsappNumber(d.phone)) return 'Enter a valid customer WhatsApp number.';
+function problem(d, needPhone = true) {
+  if (needPhone && !whatsappNumber(d.phone)) return 'Enter a valid customer WhatsApp number.';
   if (!d.trips.length) return 'Add at least one trip.';
   for (const [i, t] of d.trips.entries()) {
     if (!t.from || !t.to) return `Trip ${i + 1}: enter pickup and drop place.`;
@@ -283,7 +326,7 @@ function message(d) {
   });
   lines.push('');
   if (num(d.extra)) lines.push('Toll / parking / other: ' + money(num(d.extra)));
-  lines.push('*Total: ' + money(total(d)) + '*', 'Payment: ' + (d.paid === 'yes' ? 'PAID ✅' : 'X NOT PAID'));
+  lines.push('*Total: ' + money(total(d)) + '*', 'Payment: ' + (d.paid === 'yes' ? 'PAID' : 'X NOT PAID'));
   if (location.protocol.startsWith('http')) lines.push('', 'View invoice: ' + location.origin + location.pathname + '#i=' + encode(d));
   return lines.join('\n');
 }
@@ -297,6 +340,7 @@ function update() {
   });
   const d = read();
   render(d);
+  $('pdf').textContent = 'Send PDF';
   drawMap(d.trips);
   $('error').textContent = '';
   save('muthu-draft', d);
@@ -330,7 +374,7 @@ function routeMap(trips) {
   const points = stops.map(p => String(p).split(',').map(Number))
     .filter(([lat, lon]) => Math.abs(lat) < 85 && Math.abs(lon) <= 180);
   if (!points.length) return null;
-  const W = 700, H = 340;
+  const [W, H] = window.innerWidth <= 520 ? [360, 280] : [700, 340];
   const project = ([lat, lon], size) => [(lon + 180) / 360 * size, (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * size];
   let z = 15, px, xs, ys;
   for (;; z--) { // closest zoom that still fits every stop
@@ -344,10 +388,12 @@ function routeMap(trips) {
   for (let x = Math.floor(left / 256); x * 256 < left + W; x++)
     for (let y = Math.floor(top / 256); y * 256 < top + H; y++)
       if (x >= 0 && y >= 0 && x < 2 ** z && y < 2 ** z)
-        tiles += `<img alt="" src="https://tile.openstreetmap.org/${z}/${x}/${y}.png" style="left:${(x * 256 - left) / W * 100}%;top:${(y * 256 - top) / H * 100}%;width:${25600 / W}%;height:${25600 / H}%">`;
+        tiles += `<img alt="" crossorigin="anonymous" src="https://tile.openstreetmap.org/${z}/${x}/${y}.png" style="left:${(x * 256 - left) / W * 100}%;top:${(y * 256 - top) / H * 100}%;width:${25600 / W}%;height:${25600 / H}%">`;
   const at = px.map(([x, y]) => [x - left, y - top]);
   routeEl = document.createElement('div');
-  routeEl.className = 'route';
+  routeEl.className = W < H * 1.5 ? 'route tall' : 'route';
+  routeEl.style.aspectRatio = `${W} / ${H}`;
+  routeEl.dataset.ratio = H / W;
   routeEl.innerHTML = `${tiles}<svg viewBox="0 0 ${W} ${H}">
     <polyline points="${at.join(' ')}" fill="none" stroke="#161616" stroke-width="3" stroke-dasharray="8 8"/>
     ${at.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="15" fill="#161616" stroke="#ffc61a" stroke-width="3"/>
@@ -433,14 +479,76 @@ form.addEventListener('input', update);
 form.addEventListener('submit', e => e.preventDefault());
 $('addTrip').onclick = () => { addTrip(); update(); };
 $('print').onclick = () => window.print();
+$('pdf').onclick = sendPdf;
 $('reset').onclick = () => { if (confirm('Clear this invoice and start a new one?')) fill(load('muthu-driver')); };
 $('send').onclick = () => {
   const d = read(), err = problem(d);
   $('error').textContent = err;
-  if (err) return;
+  if (err) return $('error').scrollIntoView({ block: 'center' });
   const url = `https://wa.me/${whatsappNumber(d.phone)}?text=${encodeURIComponent(message(d))}`;
   if (!window.open(url, '_blank')) location.href = url;
 };
+
+async function makePdf(number) {
+  // The class goes on the live invoice because html2canvas reads ::before styles from it.
+  $('invoice').classList.add('pdf');
+  const canvas = await html2canvas($('invoice'), {
+    scale: 2, useCORS: true, backgroundColor: '#fff',
+    windowWidth: 1000, // lay the copy out as on a computer, even on a phone
+    onclone: doc => {
+      const el = doc.getElementById('invoice');
+      el.style.left = '0';
+      // html2canvas ignores aspect-ratio and CSS-sized SVG, so give pixel sizes.
+      const route = el.querySelector('.route');
+      if (route) route.style.height = route.clientWidth * route.dataset.ratio + 'px';
+      el.querySelectorAll('svg').forEach(svg => {
+        const box = svg.getBoundingClientRect();
+        svg.setAttribute('width', box.width);
+        svg.setAttribute('height', box.height);
+      });
+    }
+  }).finally(() => $('invoice').classList.remove('pdf'));
+  // One page as tall as the invoice (at least A4), so no row is ever cut in half.
+  const height = Math.max(297, 210 * canvas.height / canvas.width);
+  const pdf = new jspdf.jsPDF({ unit: 'mm', format: [210, height], compress: true });
+  pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 210 * canvas.height / canvas.width);
+  return new File([pdf.output('blob')], `MuthuCabs-${number}.pdf`, { type: 'application/pdf' });
+}
+
+let ready = null; // the last PDF made, so a second tap can share it at once
+
+async function sendPdf() {
+  const d = read(), err = problem(d, false), button = $('pdf');
+  $('error').textContent = err;
+  if (err) return $('error').scrollIntoView({ block: 'center' });
+  if (!window.html2canvas || !window.jspdf) return $('error').textContent = 'PDF tool did not load. Check the internet and reload.';
+  const key = JSON.stringify(d);
+  button.disabled = true;
+  button.textContent = 'Making PDF…';
+  try {
+    if (ready?.key !== key) ready = { key, file: await makePdf(d.number) };
+    button.textContent = 'Send PDF';
+    if (navigator.canShare?.({ files: [ready.file] })) {
+      await navigator.share({ files: [ready.file] });
+    } else { // no file sharing here (most computers): download it instead
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(ready.file);
+      a.download = ready.file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      $('error').textContent = 'PDF downloaded. Attach it in WhatsApp.';
+    }
+  } catch (e) {
+    // Phones only allow sharing right after a tap; a slow PDF needs one more.
+    if (e.name === 'NotAllowedError') button.textContent = 'PDF ready - tap to send';
+    else if (e.name !== 'AbortError') {
+      button.textContent = 'Send PDF';
+      $('error').textContent = 'Could not make the PDF. Use Print / Save as PDF instead.';
+    }
+  } finally {
+    button.disabled = false;
+  }
+}
 
 // Opening a shared link shows only the invoice, without touching saved data.
 function start() {
@@ -448,7 +556,8 @@ function start() {
     try {
       const d = decode(location.hash.slice(3));
       render(d);
-      form.hidden = $('send').hidden = $('reset').hidden = true;
+      form.hidden = $('bar').hidden = $('reset').hidden = true;
+      document.body.classList.add('view');
       return;
     } catch { alert('This invoice link is incomplete or damaged.'); }
   }
