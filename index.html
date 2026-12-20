@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muthu Cabs - Invoice</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23ffc61a'/%3E%3Ctext x='32' y='43' font-size='30' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23161616'%3EMC%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f2f2f2; color: #161616; }
+  main { max-width: 620px; margin: 0 auto; padding: 12px 12px 40px; }
+  .card { background: #fff; border-radius: 4px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px #0001; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  label { display: block; font-size: 12px; color: #555; margin-bottom: 10px; }
+  input { display: block; width: 100%; margin-top: 4px; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 4px; padding: 12px; width: 100%; cursor: pointer; background: #e9e9e9; color: #161616; margin-top: 8px; }
+  .wa { background: #1faa53; color: #fff; font-size: 17px; }
+  .add { background: #ffc61a; }
+  .trip { border: 1px solid #e3e3e3; border-radius: 4px; padding: 12px; margin-bottom: 10px; }
+  .trip-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+  .trip-head button { width: auto; margin: 0; padding: 4px 10px; font-size: 12px; color: #b00020; }
+  .pay { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pay label { margin: 0; }
+  .pay input { position: absolute; opacity: 0; }
+  .pay span { display: block; text-align: center; padding: 12px; border: 2px solid #ddd; border-radius: 4px; font-size: 15px; font-weight: 600; }
+  .pay input:checked + span.yes { border-color: #1faa53; background: #e6f6ec; color: #11703a; }
+  .pay input:checked + span.no { border-color: #d93025; background: #fdecea; color: #b00020; }
+  .pay input:focus-visible + span { outline: 2px solid #161616; }
+  .places { border: 1px solid #ccc; border-radius: 4px; margin: -6px 0 10px; overflow: hidden; }
+  .places button { margin: 0; border-radius: 0; background: #fff; text-align: left; font-weight: 400; font-size: 14px; border-bottom: 1px solid #eee; }
+  .places button:hover, .places button:focus { background: #fff4cc; }
+  #map { height: 260px; margin-top: 10px; border-radius: 4px; }
+  .pin { background: #161616; color: #fff; border: 2px solid #ffc61a; border-radius: 50%; font: bold 11px/20px system-ui; text-align: center; }
+  .route { position: relative; aspect-ratio: 700 / 340; overflow: hidden; border: 1px solid #ccc; border-radius: 4px; background: #eee; break-inside: avoid; }
+  .route img { position: absolute; }
+  .route svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .route small { position: absolute; right: 0; bottom: 0; background: #fffc; font-size: 10px; padding: 1px 4px; }
+  .credit { font-size: 11px; color: #888; margin: 8px 0 0; text-align: center; }
+  #error { color: #b00020; font-size: 14px; font-weight: 600; margin: 8px 0; }
+
+  header { display: flex; align-items: center; gap: 12px; }
+  header svg { width: 64px; height: 64px; flex: none; }
+  .brand { font-size: 26px; font-weight: 800; letter-spacing: 1px; line-height: 1; }
+  .tag { font-size: 12px; color: #666; margin-top: 4px; }
+
+  #invoice { font-size: 14px; display: flex; flex-direction: column; gap: 12px; }
+  #invoice header { justify-content: space-between; border-bottom: 3px solid #ffc61a; padding-bottom: 12px; }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .ref { text-align: right; white-space: nowrap; }
+  .meta { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #ccc; border-radius: 4px; }
+  .meta > div { padding: 10px; overflow-wrap: anywhere; line-height: 1.5; }
+  .meta > div + div { border-left: 1px solid #ccc; }
+  .meta b { display: block; font-size: 11px; color: #666; text-transform: uppercase; }
+  #invoice table { width: 100%; border-collapse: separate; border-spacing: 0; border: solid #ccc; border-width: 1px 0 0 1px; table-layout: fixed; font-size: 12px; }
+  #invoice th, #invoice td { border: solid #ccc; border-width: 0 1px 1px 0; padding: 8px 4px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  #invoice th { background: #fff4cc; font-size: 11px; }
+  #invoice .num { text-align: right; }
+  .summary { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .totals { width: 60%; }
+  .totals div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #eee; }
+  .totals .grand { background: #ffc61a; border: 0; border-radius: 4px; font-size: 20px; font-weight: 800; }
+  .totals.status { width: 36%; }
+  .status.yes .grand { background: #c9efd5; color: #0d5c2c; }
+  .status.no .grand { background: #ffd3cf; color: #8f0012; }
+  .thanks { text-align: center; color: #666; margin: 0; font-size: 12px; }
+
+  @media screen and (max-width: 520px) {
+    .brand { font-size: 19px; letter-spacing: 0; white-space: nowrap; }
+    header svg { width: 48px; height: 48px; }
+    .ref { font-size: 12px; }
+    #invoice table { font-size: 11px; }
+    #invoice th, #invoice td { padding: 6px 2px; }
+    #invoice th { font-size: 10px; }
+  }
+
+  [hidden] { display: none !important; }
+  /* Zero page margin also drops the browser's own URL and date lines. */
+  @page { margin: 0; }
+  @media print {
+    body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    main { max-width: none; padding: 0; }
+    main > *:not(#invoice) { display: none !important; }
+    #invoice { box-shadow: none; border-radius: 0; margin: 0; padding: 12mm; min-height: 99vh; box-decoration-break: clone; }
+    #invoice { font-size: 16px; gap: 18px; }
+    #invoice table { font-size: 14px; }
+    #invoice th { font-size: 12px; }
+    #invoice th, #invoice td { padding: 12px 6px; }
+    .thanks { margin-top: auto; border-top: 1px solid #ccc; padding-top: 10px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <form id="form" novalidate autocomplete="off">
+    <div class="card">
+      <h2>Driver (saved on this phone)</h2>
+      <div class="row">
+        <label>Driver name<input name="driver"></label>
+        <label>Driver phone<input name="driverPhone" type="tel"></label>
+      </div>
+      <label>Vehicle number<input name="vehicle" placeholder="TN 00 AB 1234"></label>
+    </div>
+
+    <div class="card">
+      <h2>Customer</h2>
+      <label>Customer name<input name="customer"></label>
+      <label>Customer WhatsApp number<input name="phone" type="tel" placeholder="10 digit mobile number"></label>
+      <div class="row">
+        <label>Date<input name="date" type="date"></label>
+        <label>Rate per km (₹)<input name="rate" type="number" min="0" step="any" inputmode="decimal"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Trips</h2>
+      <div id="trips"></div>
+      <button type="button" class="add" id="addTrip">+ Add trip</button>
+      <div id="map" hidden></div>
+      <p class="credit">Place search by Photon, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
+    </div>
+
+    <div class="card">
+      <label>Toll / parking / other (₹)<input name="extra" type="number" min="0" step="any" inputmode="decimal"></label>
+      <h2>Payment</h2>
+      <div class="pay">
+        <label><input type="radio" name="paid" value="yes"><span class="yes">Paid</span></label>
+        <label><input type="radio" name="paid" value="no" checked><span class="no">Not paid</span></label>
+      </div>
+    </div>
+  </form>
+
+  <div class="card" id="invoice"></div>
+
+  <div id="actions">
+    <div id="error" role="alert"></div>
+    <button type="button" class="wa" id="send">Send to WhatsApp</button>
+    <button type="button" id="print">Print / Save as PDF</button>
+    <button type="button" id="reset">New invoice</button>
+  </div>
+</main>
+
+<template id="tripTemplate">
+  <div class="trip">
+    <div class="trip-head"><span class="title"></span><button type="button" class="remove">Remove</button></div>
+    <label>Pickup place<input data-k="from"></label>
+    <label>Drop place<input data-k="to"></label>
+    <div class="row">
+      <label>Starting km<input data-k="start" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label>Closing km<input data-k="end" type="number" min="0" step="any" inputmode="decimal"></label>
+    </div>
+    <label>Amount (₹)<input data-k="amount" type="number" min="0" step="any" inputmode="decimal"></label>
+  </div>
+</template>
+
+<script>
+const $ = id => document.getElementById(id);
+const form = $('form'), tripsBox = $('trips');
+const DRIVER_KEYS = ['driver', 'driverPhone', 'vehicle', 'rate'];
+const KEYS = [...DRIVER_KEYS, 'customer', 'phone', 'date', 'extra', 'paid'];
+let number;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const num = v => Math.max(0, parseFloat(v) || 0);
+const money = n => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const round = n => Math.round(n * 100) / 100;
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const newNumber = () => 'MC-' + today().replace(/-/g, '').slice(2) + '-' + String(Date.now()).slice(-4);
+const load = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
+const save = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} };
+const showDate = d => d ? d.split('-').reverse().join('-') : '';
+
+const km = t => (t.start !== '' && t.end !== '') ? round(Math.max(0, num(t.end) - num(t.start))) : 0;
+// A typed amount wins; otherwise km x rate.
+const fare = (t, d) => t.amount !== '' ? num(t.amount) : round(km(t) * num(d.rate));
+const total = d => round(d.trips.reduce((s, t) => s + fare(t, d), num(d.extra)));
+
+function addTrip(t) {
+  const last = tripsBox.lastElementChild;
+  // Next trip starts where the previous one ended.
+  if (!t && last) {
+    const to = last.querySelector('[data-k=to]');
+    t = { from: to.value, fromPos: to.dataset.pos, start: last.querySelector('[data-k=end]').value };
+  }
+  const el = $('tripTemplate').content.firstElementChild.cloneNode(true);
+  el.querySelectorAll('[data-k]').forEach(i => {
+    i.value = t?.[i.dataset.k] ?? '';
+    if (t?.[i.dataset.k + 'Pos']) i.dataset.pos = t[i.dataset.k + 'Pos'];
+  });
+  el.querySelector('.remove').onclick = () => { el.remove(); update(); };
+  tripsBox.append(el);
+}
+
+function read() {
+  const d = { number };
+  KEYS.forEach(k => d[k] = form.elements[k].value.trim());
+  d.trips = [...tripsBox.children].map(el =>
+    Object.fromEntries([...el.querySelectorAll('[data-k]')].flatMap(i =>
+      [[i.dataset.k, i.value.trim()], ...(i.dataset.pos ? [[i.dataset.k + 'Pos', i.dataset.pos]] : [])])));
+  return d;
+}
+
+const LOGO = `<svg viewBox="0 0 64 64" role="img" aria-label="Muthu Cabs logo">
+  <circle cx="32" cy="32" r="32" fill="#ffc61a"/>
+  <rect x="26" y="12" width="12" height="7" rx="2" fill="#161616"/>
+  <path d="M15 33l5-11q1-3 4-3h16q3 0 4 3l5 11q4 1 4 5v9H11v-9q0-4 4-5z" fill="#161616"/>
+  <path d="M20 32l4-9h16l4 9z" fill="#fff"/>
+  <circle cx="19" cy="40" r="3" fill="#ffc61a"/><circle cx="45" cy="40" r="3" fill="#ffc61a"/>
+  <rect x="26" y="39" width="12" height="3" rx="1.5" fill="#fff"/>
+  <rect x="14" y="46" width="9" height="7" rx="2" fill="#161616"/><rect x="41" y="46" width="9" height="7" rx="2" fill="#161616"/>
+</svg>`;
+
+function render(d) {
+  const rows = d.trips.map((t, i) => `<tr>
+    <td>${i + 1}</td><td>${esc(t.from) || '-'}</td><td>${esc(t.to) || '-'}</td>
+    <td class="num">${esc(t.start) || '-'}</td><td class="num">${esc(t.end) || '-'}</td>
+    <td class="num">${km(t) || '-'}</td><td class="num">${money(fare(t, d))}</td></tr>`).join('');
+  const totalKm = round(d.trips.reduce((s, t) => s + km(t), 0));
+  const fares = round(total(d) - num(d.extra));
+  $('invoice').innerHTML = `
+    <header><div class="logo">${LOGO}<div><div class="brand">MUTHU CABS</div><div class="tag">Trip Invoice</div></div></div>
+      <div class="ref"><b>${esc(d.number)}</b><br>${esc(showDate(d.date))}</div></header>
+    <div class="meta">
+      <div><b>Billed to</b>${esc(d.customer) || '-'}<br>${esc(d.phone)}</div>
+      <div><b>Driver</b>${esc(d.driver) || '-'}<br>${esc(d.driverPhone)}<br>${esc(d.vehicle)}</div>
+    </div>
+    <div class="items"><table>
+      <colgroup><col style="width:6%"><col style="width:22%"><col style="width:22%"><col style="width:14%"><col style="width:14%"><col style="width:7%"><col style="width:15%"></colgroup>
+      <thead><tr><th>#</th><th>Pickup</th><th>Drop</th><th class="num">Start km</th><th class="num">Close km</th><th class="num">Km</th><th class="num">Fare</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="summary">
+      <div class="totals status ${d.paid === 'yes' ? 'yes' : 'no'}">
+        <div><span>Payment status</span></div>
+        <div class="grand"><span>${d.paid === 'yes' ? '✓ Paid' : 'X Not paid'}</span></div>
+      </div>
+      <div class="totals">
+        <div><span>Total distance</span><span>${totalKm} km</span></div>
+        ${num(d.extra) ? `<div><span>Trip fare</span><span>${money(fares)}</span></div>
+        <div><span>Toll / parking / other</span><span>${money(num(d.extra))}</span></div>` : ''}
+        <div class="grand"><span>Total</span><span>${money(total(d))}</span></div>
+      </div>
+    </div>
+    <p class="thanks">Thank you for riding with Muthu Cabs!<br>This is a computer-generated invoice. No signature required.</p>`;
+  const route = routeMap(d.trips);
+  if (route) $('invoice').querySelector('.thanks').before(route);
+}
+
+// The invoice travels inside the link, so no server is needed.
+const encode = d => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(d))))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const decode = s => JSON.parse(new TextDecoder().decode(
+  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+
+function whatsappNumber(raw) {
+  let n = raw.replace(/\D/g, '').replace(/^0+/, '');
+  if (n.length === 10) n = '91' + n; // India
+  return n.length >= 11 && n.length <= 15 ? n : '';
+}
+
+function problem(d) {
+  if (!whatsappNumber(d.phone)) return 'Enter a valid customer WhatsApp number.';
+  if (!d.trips.length) return 'Add at least one trip.';
+  for (const [i, t] of d.trips.entries()) {
+    if (!t.from || !t.to) return `Trip ${i + 1}: enter pickup and drop place.`;
+    if (t.start !== '' && t.end !== '' && num(t.end) < num(t.start)) return `Trip ${i + 1}: closing km is less than starting km.`;
+    if (!fare(t, d)) return `Trip ${i + 1}: enter the amount, or rate per km with both km readings.`;
+  }
+  return '';
+}
+
+function message(d) {
+  const lines = ['*MUTHU CABS* - Invoice ' + d.number, 'Date: ' + showDate(d.date)];
+  if (d.customer) lines.push('Customer: ' + d.customer);
+  if (d.driver) lines.push('Driver: ' + [d.driver, d.driverPhone].filter(Boolean).join(', '));
+  if (d.vehicle) lines.push('Vehicle: ' + d.vehicle);
+  d.trips.forEach((t, i) => {
+    lines.push('', `*Trip ${i + 1}:* ${t.from} → ${t.to}`);
+    if (t.start !== '' && t.end !== '') lines.push(`Km: ${t.start} to ${t.end} (${km(t)} km)`);
+    lines.push('Amount: ' + money(fare(t, d)));
+  });
+  lines.push('');
+  if (num(d.extra)) lines.push('Toll / parking / other: ' + money(num(d.extra)));
+  lines.push('*Total: ' + money(total(d)) + '*', 'Payment: ' + (d.paid === 'yes' ? 'PAID ✅' : 'X NOT PAID'));
+  if (location.protocol.startsWith('http')) lines.push('', 'View invoice: ' + location.origin + location.pathname + '#i=' + encode(d));
+  return lines.join('\n');
+}
+
+function update() {
+  [...tripsBox.children].forEach((el, i) => {
+    el.querySelector('.title').textContent = 'Trip ' + (i + 1);
+    const t = Object.fromEntries([...el.querySelectorAll('[data-k]')].map(x => [x.dataset.k, x.value]));
+    const auto = round(km(t) * num(form.elements.rate.value));
+    el.querySelector('[data-k=amount]').placeholder = auto ? `${auto} (auto)` : '';
+  });
+  const d = read();
+  render(d);
+  drawMap(d.trips);
+  $('error').textContent = '';
+  save('muthu-draft', d);
+  save('muthu-driver', Object.fromEntries(DRIVER_KEYS.map(k => [k, d[k]])));
+}
+
+function fill(d) {
+  number = d.number || newNumber();
+  KEYS.forEach(k => form.elements[k].value = d[k] ?? (k === 'date' ? today() : k === 'paid' ? 'no' : ''));
+  tripsBox.textContent = '';
+  (d.trips?.length ? d.trips : [{}]).forEach(addTrip);
+  update();
+}
+
+// Pickups and drops that have a map position, in trip order.
+function stopsOf(trips) {
+  const stops = [];
+  trips.forEach(t => [t.fromPos, t.toPos].forEach(p => { if (p && p !== stops.at(-1)) stops.push(p); }));
+  return stops;
+}
+
+// Map on the invoice: plain tile images placed in percentages, so it scales to any width and prints.
+let routeKey = '', routeEl = null;
+
+function routeMap(trips) {
+  const stops = stopsOf(trips), key = stops.join(';');
+  if (key === routeKey) return routeEl; // reuse, so typing does not reload the tiles
+  routeKey = key;
+  routeEl = null;
+  // Positions may come from a shared link, so accept only sane numbers.
+  const points = stops.map(p => String(p).split(',').map(Number))
+    .filter(([lat, lon]) => Math.abs(lat) < 85 && Math.abs(lon) <= 180);
+  if (!points.length) return null;
+  const W = 700, H = 340;
+  const project = ([lat, lon], size) => [(lon + 180) / 360 * size, (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * size];
+  let z = 15, px, xs, ys;
+  for (;; z--) { // closest zoom that still fits every stop
+    px = points.map(p => project(p, 256 * 2 ** z));
+    xs = px.map(p => p[0]);
+    ys = px.map(p => p[1]);
+    if (z === 0 || (Math.max(...xs) - Math.min(...xs) <= W - 80 && Math.max(...ys) - Math.min(...ys) <= H - 80)) break;
+  }
+  const left = (Math.min(...xs) + Math.max(...xs) - W) / 2, top = (Math.min(...ys) + Math.max(...ys) - H) / 2;
+  let tiles = '';
+  for (let x = Math.floor(left / 256); x * 256 < left + W; x++)
+    for (let y = Math.floor(top / 256); y * 256 < top + H; y++)
+      if (x >= 0 && y >= 0 && x < 2 ** z && y < 2 ** z)
+        tiles += `<img alt="" src="https://tile.openstreetmap.org/${z}/${x}/${y}.png" style="left:${(x * 256 - left) / W * 100}%;top:${(y * 256 - top) / H * 100}%;width:${25600 / W}%;height:${25600 / H}%">`;
+  const at = px.map(([x, y]) => [x - left, y - top]);
+  routeEl = document.createElement('div');
+  routeEl.className = 'route';
+  routeEl.innerHTML = `${tiles}<svg viewBox="0 0 ${W} ${H}">
+    <polyline points="${at.join(' ')}" fill="none" stroke="#161616" stroke-width="3" stroke-dasharray="8 8"/>
+    ${at.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="15" fill="#161616" stroke="#ffc61a" stroke-width="3"/>
+      <text x="${x}" y="${y + 5}" fill="#fff" font-size="15" font-weight="bold" text-anchor="middle">${i + 1}</text>`).join('')}
+  </svg><small>© OpenStreetMap contributors</small>`;
+  return routeEl;
+}
+
+// Map preview: a numbered pin for each picked place, joined in trip order.
+let map, pins, shown = '';
+
+function drawMap(trips) {
+  if (!window.L) return; // map library did not load; the invoice still works
+  const stops = stopsOf(trips), key = stops.join(';');
+  if (key === shown) return;
+  shown = key;
+  $('map').hidden = !stops.length;
+  if (!stops.length) return;
+  if (!map) {
+    map = L.map('map', { scrollWheelZoom: false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+    pins = L.layerGroup().addTo(map);
+  }
+  pins.clearLayers();
+  const points = stops.map(p => p.split(',').map(Number));
+  points.forEach((p, i) => L.marker(p, { icon: L.divIcon({ className: 'pin', html: String(i + 1), iconSize: [24, 24] }) }).addTo(pins));
+  L.polyline(points, { color: '#161616', weight: 3, dashArray: '6 6' }).addTo(pins);
+  map.invalidateSize();
+  map.fitBounds(points, { padding: [30, 30], maxZoom: 15 });
+}
+
+// Place suggestions from OpenStreetMap (Photon). Typing by hand always works.
+let searchTimer, searchAbort;
+
+function closePlaces() {
+  clearTimeout(searchTimer);
+  searchAbort?.abort();
+  document.querySelector('.places')?.remove();
+}
+
+const placeName = p => [...new Set([p.name, p.district, p.city || p.county].filter(Boolean))].join(', ') || p.state;
+
+async function searchPlaces(input) {
+  searchAbort = new AbortController();
+  // lat/lon only ranks places near Chennai higher.
+  const url = 'https://photon.komoot.io/api/?limit=5&lang=en&lat=13.08&lon=80.27&q=' + encodeURIComponent(input.value.trim());
+  try {
+    const res = await fetch(url, { signal: searchAbort.signal });
+    if (!res.ok) return;
+    const places = new Map();
+    (await res.json()).features.forEach(f => {
+      const name = placeName(f.properties), [lon, lat] = f.geometry.coordinates;
+      if (name && !places.has(name)) places.set(name, `${lat},${lon}`);
+    });
+    if (document.activeElement !== input || !places.size) return;
+    const list = document.createElement('div');
+    list.className = 'places';
+    list.onmousedown = e => e.preventDefault(); // keep focus on the input while picking
+    places.forEach((pos, name) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = name;
+      b.onclick = () => { input.value = name; input.dataset.pos = pos; closePlaces(); update(); };
+      list.append(b);
+    });
+    input.parentElement.after(list);
+  } catch {} // offline or cancelled: no suggestions
+}
+
+tripsBox.addEventListener('input', e => {
+  if (!['from', 'to'].includes(e.target.dataset.k)) return;
+  delete e.target.dataset.pos; // typed by hand: the old pin no longer applies
+  closePlaces();
+  if (e.target.value.trim().length >= 3) searchTimer = setTimeout(searchPlaces, 400, e.target);
+});
+tripsBox.addEventListener('focusout', e => {
+  if (!e.relatedTarget?.closest('.places')) closePlaces();
+});
+
+form.addEventListener('input', update);
+form.addEventListener('submit', e => e.preventDefault());
+$('addTrip').onclick = () => { addTrip(); update(); };
+$('print').onclick = () => window.print();
+$('reset').onclick = () => { if (confirm('Clear this invoice and start a new one?')) fill(load('muthu-driver')); };
+$('send').onclick = () => {
+  const d = read(), err = problem(d);
+  $('error').textContent = err;
+  if (err) return;
+  const url = `https://wa.me/${whatsappNumber(d.phone)}?text=${encodeURIComponent(message(d))}`;
+  if (!window.open(url, '_blank')) location.href = url;
+};
+
+// Opening a shared link shows only the invoice, without touching saved data.
+function start() {
+  if (location.hash.startsWith('#i=')) {
+    try {
+      const d = decode(location.hash.slice(3));
+      render(d);
+      form.hidden = $('send').hidden = $('reset').hidden = true;
+      return;
+    } catch { alert('This invoice link is incomplete or damaged.'); }
+  }
+  const draft = load('muthu-draft');
+  fill(draft.number ? draft : load('muthu-driver'));
+}
+window.addEventListener('hashchange', () => location.reload());
+start();
+</script>
+</body>
+</html>
