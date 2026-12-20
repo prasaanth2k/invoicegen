@@ -12,240 +12,68 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script defer src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha256-6H5VB5QyLldKH9oMFUmjxw2uWpPZETQXpCkBaDjquMs=" crossorigin=""></script>
 <script defer src="https://unpkg.com/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=" crossorigin=""></script>
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f2f2f2; color: #161616; }
-  main { max-width: 620px; margin: 0 auto; padding: 12px 12px 40px; }
-  .card { background: #fff; border-radius: 4px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px #0001; }
-  h2 { font-size: 15px; margin: 0 0 10px; }
-  label { display: block; font-size: 12px; color: #555; margin-bottom: 10px; }
-  input { display: block; width: 100%; margin-top: 4px; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  button { font: inherit; font-weight: 600; border: 0; border-radius: 4px; padding: 12px; width: 100%; cursor: pointer; background: #e9e9e9; color: #161616; margin-top: 8px; }
-  .wa { background: #1faa53; color: #fff; font-size: 17px; }
-  .add { background: #ffc61a; }
-  .trip { border: 1px solid #e3e3e3; border-radius: 4px; padding: 12px; margin-bottom: 10px; }
-  .trip-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
-  .trip-head button { width: auto; margin: 0; padding: 4px 10px; font-size: 12px; color: #b00020; }
-  .pay { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .pay label { margin: 0; }
-  .pay input { position: absolute; opacity: 0; }
-  .pay span { display: block; text-align: center; padding: 12px; border: 2px solid #ddd; border-radius: 4px; font-size: 15px; font-weight: 600; }
-  .pay input:checked + span.yes { border-color: #1faa53; background: #e6f6ec; color: #11703a; }
-  .pay input:checked + span.no { border-color: #d93025; background: #fdecea; color: #b00020; }
-  .pay input:focus-visible + span { outline: 2px solid #161616; }
-  .places { border: 1px solid #ccc; border-radius: 4px; margin: -6px 0 10px; overflow: hidden; }
-  .places button { margin: 0; border-radius: 0; background: #fff; text-align: left; font-weight: 400; font-size: 14px; border-bottom: 1px solid #eee; }
-  .places button:hover, .places button:focus { background: #fff4cc; }
-  #map { height: 260px; margin-top: 10px; border-radius: 4px; }
-  .pin { background: #161616; color: #fff; border: 2px solid #ffc61a; border-radius: 50%; font: bold 11px/20px system-ui; text-align: center; }
-  .route { position: relative; aspect-ratio: 700 / 340; overflow: hidden; border: 1px solid #ccc; border-radius: 4px; background: #eee; break-inside: avoid; }
-  .route img { position: absolute; }
-  .route svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-  .route small { position: absolute; right: 0; bottom: 0; background: #fffc; font-size: 10px; padding: 1px 4px; }
-  .credit { font-size: 11px; color: #888; margin: 8px 0 0; text-align: center; }
-  #error { color: #b00020; font-size: 14px; font-weight: 600; margin: 8px 0; }
-
-  header { display: flex; align-items: center; gap: 12px; }
-  header svg { width: 64px; height: 64px; flex: none; }
-  .brand { font-size: 26px; font-weight: 800; letter-spacing: 1px; line-height: 1; }
-  .tag { font-size: 12px; color: #666; margin-top: 4px; }
-
-  #invoice { font-size: 14px; display: flex; flex-direction: column; gap: 12px; }
-  #invoice header { justify-content: space-between; border-bottom: 3px solid #ffc61a; padding-bottom: 12px; }
-  .logo { display: flex; align-items: center; gap: 12px; }
-  .ref { text-align: right; white-space: nowrap; }
-  .meta { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #ccc; border-radius: 4px; }
-  .meta > div { padding: 10px; overflow-wrap: anywhere; line-height: 1.5; }
-  .meta > div + div { border-left: 1px solid #ccc; }
-  .meta b { display: block; font-size: 11px; color: #666; text-transform: uppercase; }
-  #invoice table { width: 100%; border-collapse: separate; border-spacing: 0; border: solid #ccc; border-width: 1px 0 0 1px; table-layout: fixed; font-size: 12px; }
-  #invoice th, #invoice td { border: solid #ccc; border-width: 0 1px 1px 0; padding: 8px 4px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-  #invoice th { background: #fff4cc; font-size: 11px; }
-  #invoice .num { text-align: right; }
-  .summary { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-  .totals { width: 60%; }
-  .totals div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #eee; }
-  .totals .grand { background: #ffc61a; border: 0; border-radius: 4px; font-size: 20px; font-weight: 800; }
-  .totals.status { width: 36%; }
-  .status.yes .grand { background: #c9efd5; color: #0d5c2c; }
-  .status.no .grand { background: #ffd3cf; color: #8f0012; }
-  .thanks { text-align: center; color: #666; margin: 0; font-size: 12px; }
-
-  /* Phones. Screen only, so the printed page keeps the full table. */
-  @media screen and (max-width: 520px) {
-    main { padding: 8px 8px 24px; }
-    .card { padding: 14px; margin-bottom: 8px; }
-    input { min-height: 46px; }
-    button { min-height: 48px; }
-    .trip-head button { min-height: 38px; padding: 6px 14px; font-size: 14px; }
-    body:not(.view) { padding-bottom: 80px; }
-    #bar { display: flex; gap: 8px; position: fixed; z-index: 1000; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); }
-    #bar button { margin: 0; box-shadow: 0 2px 10px #0004; }
-    body:has(input:not([type=radio]):focus) #bar { visibility: hidden; } /* out of the keyboard's way */
-
-    .brand { font-size: 19px; letter-spacing: 0; white-space: nowrap; }
-    header svg { width: 48px; height: 48px; }
-    .ref { font-size: 12px; }
-
-    /* Each trip becomes its own box instead of a seven column row. */
-    #invoice:not(.pdf) table, #invoice:not(.pdf) tbody { display: block; border: 0; font-size: 15px; }
-    #invoice:not(.pdf) thead, #invoice:not(.pdf) colgroup { display: none; }
-    #invoice:not(.pdf) tbody tr { display: grid; grid-template-columns: 1fr 1fr 1fr; border: 1px solid #ccc; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
-    #invoice:not(.pdf) td { border: 0; padding: 6px 10px; }
-    #invoice:not(.pdf) td:nth-child(n) { text-align: left; }
-    #invoice:not(.pdf) td::before { display: block; font-size: 11px; color: #666; text-transform: uppercase; }
-    #invoice:not(.pdf) td:nth-child(1) { grid-column: 1 / -1; background: #fff4cc; font-weight: 700; }
-    #invoice:not(.pdf) td:nth-child(1)::before { content: "Trip "; display: inline; font-size: inherit; color: inherit; text-transform: none; }
-    #invoice:not(.pdf) td:nth-child(2), #invoice:not(.pdf) td:nth-child(3) { grid-column: 1 / -1; }
-    #invoice:not(.pdf) td:nth-child(2)::before { content: "Pickup"; }
-    #invoice:not(.pdf) td:nth-child(3)::before { content: "Drop"; }
-    #invoice:not(.pdf) td:nth-child(4)::before { content: "Start km"; }
-    #invoice:not(.pdf) td:nth-child(5)::before { content: "Close km"; }
-    #invoice:not(.pdf) td:nth-child(6)::before { content: "Km"; }
-    #invoice:not(.pdf) td:nth-child(7) { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee; font-size: 17px; font-weight: 700; }
-    #invoice:not(.pdf) td:nth-child(7)::before { content: "Fare"; }
-
-    .summary { flex-direction: column-reverse; align-items: stretch; }
-    .totals, .totals.status { width: 100%; }
-  }
-
-  /* The copy that is turned into a PDF: always the A4 layout. */
-  #invoice.pdf { position: absolute; left: -10000px; top: 0; width: 794px; min-height: 1122px; margin: 0; padding: 45px; border-radius: 0; box-shadow: none; }
-  #invoice.pdf .thanks { margin-top: auto; border-top: 1px solid #ccc; padding-top: 10px; }
-  #invoice.pdf .route.tall { width: 60%; align-self: center; }
-
-  [hidden] { display: none !important; }
-  /* Zero page margin also drops the browser's own URL and date lines. */
-  @page { margin: 0; }
-  @media print {
-    body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    main { max-width: none; padding: 0; }
-    main > *:not(#invoice) { display: none !important; }
-    #invoice { box-shadow: none; border-radius: 0; margin: 0; padding: 12mm; min-height: 99vh; box-decoration-break: clone; }
-    #invoice { font-size: 16px; gap: 18px; }
-    #invoice table { font-size: 14px; }
-    #invoice th { font-size: 12px; }
-    #invoice th, #invoice td { padding: 12px 6px; }
-    .route.tall { width: 60%; align-self: center; } /* phone-shaped map, kept to one page */
-    .thanks { margin-top: auto; border-top: 1px solid #ccc; padding-top: 10px; }
-  }
-</style>
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f2f2f2;color:#161616}main{max-width:620px;margin:0 auto;padding:12px 12px 40px}.card{background:#fff;border-radius:4px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0001}h2{font-size:15px;margin:0 0 10px}label{display:block;font-size:12px;color:#555;margin-bottom:10px}input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:4px;font-family:inherit}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}button{font:inherit;font-weight:600;border:0;border-radius:4px;padding:12px;width:100%;cursor:pointer;background:#e9e9e9;color:#161616;margin-top:8px}.wa{background:#1faa53;color:#fff;font-size:17px}.add{background:#ffc61a}.trip{border:1px solid #e3e3e3;border-radius:4px;padding:12px;margin-bottom:10px}.trip-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600;font-size:14px}.trip-head button{width:auto;margin:0;padding:4px 10px;font-size:12px;color:#b00020}.pay{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pay label{margin:0}.pay input{position:absolute;opacity:0}.pay span{display:block;text-align:center;padding:12px;border:2px solid #ddd;border-radius:4px;font-size:15px;font-weight:600}.pay input:checked+span.yes{border-color:#1faa53;background:#e6f6ec;color:#11703a}.pay input:checked+span.no{border-color:#d93025;background:#fdecea;color:#b00020}.pay input:focus-visible+span{outline:2px solid #161616}.places{border:1px solid #ccc;border-radius:4px;margin:-6px 0 10px;overflow:hidden}.places button{margin:0;border-radius:0;background:#fff;text-align:left;font-weight:400;font-size:14px;border-bottom:1px solid #eee}.places button:hover,.places button:focus{background:#fff4cc}#map{height:260px;margin-top:10px;border-radius:4px}.pin{background:#161616;color:#fff;border:2px solid #ffc61a;border-radius:50%;font:700 11px/20px system-ui;text-align:center}.route{position:relative;aspect-ratio:700 / 340;overflow:hidden;border:1px solid #ccc;border-radius:4px;background:#eee;break-inside:avoid}.route img{position:absolute}.route svg{position:absolute;left:0;top:0;width:100%;height:100%}.route small{position:absolute;right:0;bottom:0;background:#fffc;font-size:10px;padding:1px 4px}.credit{font-size:11px;color:#888;margin:8px 0 0;text-align:center}#error{color:#b00020;font-size:14px;font-weight:600;margin:8px 0}header{display:flex;align-items:center;gap:12px}header svg{width:64px;height:64px;flex:none}.brand{font-size:26px;font-weight:800;letter-spacing:1px;line-height:1}.tag{font-size:12px;color:#666;margin-top:4px}#invoice{font-size:14px;display:flex;flex-direction:column;gap:12px}#invoice header{justify-content:space-between;border-bottom:3px solid #ffc61a;padding-bottom:12px}.logo{display:flex;align-items:center;gap:12px}.ref{text-align:right;white-space:nowrap}.meta{display:grid;grid-template-columns:1fr 1fr;border:1px solid #ccc;border-radius:4px}.meta>div{padding:10px;overflow-wrap:anywhere;line-height:1.5}.meta>div+div{border-left:1px solid #ccc}.meta b{display:block;font-size:11px;color:#666;text-transform:uppercase}#invoice table{width:100%;border-collapse:separate;border-spacing:0;border:solid #ccc;border-width:1px 0 0 1px;table-layout:fixed;font-size:12px}#invoice th,#invoice td{border:solid #ccc;border-width:0 1px 1px 0;padding:8px 4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}#invoice th{background:#fff4cc;font-size:11px}#invoice .num{text-align:right}.summary{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.totals{width:60%}.totals div{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-bottom:1px solid #eee}.totals .grand{background:#ffc61a;border:0;border-radius:4px;font-size:20px;font-weight:800}.totals.status{width:36%}.status.yes .grand{background:#c9efd5;color:#0d5c2c}.status.no .grand{background:#ffd3cf;color:#8f0012}.thanks{text-align:center;color:#666;margin:0;font-size:12px}@media screen and (max-width:520px){main{padding:8px 8px 24px}.card{padding:14px;margin-bottom:8px}input{min-height:46px}button{min-height:48px}.trip-head button{min-height:38px;padding:6px 14px;font-size:14px}body:not(.view){padding-bottom:80px}#bar{display:flex;gap:8px;position:fixed;z-index:1000;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}#bar button{margin:0;box-shadow:0 2px 10px #0004}body:has(input:not([type=radio]):focus) #bar{visibility:hidden}.brand{font-size:19px;letter-spacing:0;white-space:nowrap}header svg{width:48px;height:48px}.ref{font-size:12px}#invoice:not(.pdf) table,#invoice:not(.pdf) tbody{display:block;border:0;font-size:15px}#invoice:not(.pdf) thead,#invoice:not(.pdf) colgroup{display:none}#invoice:not(.pdf) tbody tr{display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #ccc;border-radius:4px;overflow:hidden;margin-bottom:8px}#invoice:not(.pdf) td{border:0;padding:6px 10px}#invoice:not(.pdf) td:nth-child(n){text-align:left}#invoice:not(.pdf) td:before{display:block;font-size:11px;color:#666;text-transform:uppercase}#invoice:not(.pdf) td:nth-child(1){grid-column:1 / -1;background:#fff4cc;font-weight:700}#invoice:not(.pdf) td:nth-child(1):before{content:"Trip ";display:inline;font-size:inherit;color:inherit;text-transform:none}#invoice:not(.pdf) td:nth-child(2),#invoice:not(.pdf) td:nth-child(3){grid-column:1 / -1}#invoice:not(.pdf) td:nth-child(2):before{content:"Pickup"}#invoice:not(.pdf) td:nth-child(3):before{content:"Drop"}#invoice:not(.pdf) td:nth-child(4):before{content:"Start km"}#invoice:not(.pdf) td:nth-child(5):before{content:"Close km"}#invoice:not(.pdf) td:nth-child(6):before{content:"Km"}#invoice:not(.pdf) td:nth-child(7){grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eee;font-size:17px;font-weight:700}#invoice:not(.pdf) td:nth-child(7):before{content:"Fare"}.summary{flex-direction:column-reverse;align-items:stretch}.totals,.totals.status{width:100%}}#invoice.pdf{position:absolute;left:-10000px;top:0;width:794px;min-height:1122px;margin:0;padding:45px;border-radius:0;box-shadow:none}#invoice.pdf .thanks{margin-top:auto;border-top:1px solid #ccc;padding-top:10px}#invoice.pdf .route.tall{width:60%;align-self:center}[hidden]{display:none!important}@page{margin:0}@media print{body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{max-width:none;padding:0}main>*:not(#invoice){display:none!important}#invoice{box-shadow:none;border-radius:0;margin:0;padding:12mm;min-height:99vh;box-decoration-break:clone}#invoice{font-size:16px;gap:18px}#invoice table{font-size:14px}#invoice th{font-size:12px}#invoice th,#invoice td{padding:12px 6px}.route.tall{width:60%;align-self:center}.thanks{margin-top:auto;border-top:1px solid #ccc;padding-top:10px}}</style>
 </head>
 <body>
 <main>
-  <form id="form" novalidate autocomplete="off">
-    <div class="card">
-      <h2>Driver (saved on this phone)</h2>
-      <div class="row">
-        <label>Driver name<input name="driver"></label>
-        <label>Driver phone<input name="driverPhone" type="tel"></label>
-      </div>
-      <label>Vehicle number<input name="vehicle" placeholder="TN 00 AB 1234"></label>
-    </div>
-
-    <div class="card">
-      <h2>Customer</h2>
-      <label>Customer name<input name="customer"></label>
-      <label>Customer WhatsApp number<input name="phone" type="tel" placeholder="10 digit mobile number"></label>
-      <div class="row">
-        <label>Date<input name="date" type="date"></label>
-        <label>Rate per km (₹)<input name="rate" type="number" min="0" step="any" inputmode="decimal"></label>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Trips</h2>
-      <div id="trips"></div>
-      <button type="button" class="add" id="addTrip">+ Add trip</button>
-      <div id="map" hidden></div>
-      <p class="credit">Place search by Photon, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
-    </div>
-
-    <div class="card">
-      <label>Toll / parking / other (₹)<input name="extra" type="number" min="0" step="any" inputmode="decimal"></label>
-      <h2>Payment</h2>
-      <div class="pay">
-        <label><input type="radio" name="paid" value="yes"><span class="yes">Paid</span></label>
-        <label><input type="radio" name="paid" value="no" checked><span class="no">Not paid</span></label>
-      </div>
-    </div>
-  </form>
-
-  <div class="card" id="invoice"></div>
-
-  <div id="actions">
-    <div id="error" role="alert"></div>
-    <div id="bar">
-      <button type="button" class="wa" id="pdf">Send PDF</button>
-      <button type="button" id="send">Send message</button>
-    </div>
-    <button type="button" id="print">Print / Save as PDF</button>
-    <button type="button" id="reset">New invoice</button>
-  </div>
+<form id="form" novalidate autocomplete="off">
+<div class="card">
+<h2>Driver (saved on this phone)</h2>
+<div class="row">
+<label>Driver name<input name="driver"></label>
+<label>Driver phone<input name="driverPhone" type="tel"></label>
+</div>
+<label>Vehicle number<input name="vehicle" placeholder="TN 00 AB 1234"></label>
+</div>
+<div class="card">
+<h2>Customer</h2>
+<label>Customer name<input name="customer"></label>
+<label>Customer WhatsApp number<input name="phone" type="tel" placeholder="10 digit mobile number"></label>
+<div class="row">
+<label>Date<input name="date" type="date"></label>
+<label>Rate per km (₹)<input name="rate" type="number" min="0" step="any" inputmode="decimal"></label>
+</div>
+</div>
+<div class="card">
+<h2>Trips</h2>
+<div id="trips"></div>
+<button type="button" class="add" id="addTrip">+ Add trip</button>
+<div id="map" hidden></div>
+<p class="credit">Place search by Photon, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
+</div>
+<div class="card">
+<label>Toll / parking / other (₹)<input name="extra" type="number" min="0" step="any" inputmode="decimal"></label>
+<h2>Payment</h2>
+<div class="pay">
+<label><input type="radio" name="paid" value="yes"><span class="yes">Paid</span></label>
+<label><input type="radio" name="paid" value="no" checked><span class="no">Not paid</span></label>
+</div>
+</div>
+</form>
+<div class="card" id="invoice"></div>
+<div id="actions">
+<div id="error" role="alert"></div>
+<div id="bar">
+<button type="button" class="wa" id="pdf">Send PDF</button>
+<button type="button" id="send">Send message</button>
+</div>
+<button type="button" id="print">Print / Save as PDF</button>
+<button type="button" id="reset">New invoice</button>
+</div>
 </main>
-
 <template id="tripTemplate">
-  <div class="trip">
-    <div class="trip-head"><span class="title"></span><button type="button" class="remove">Remove</button></div>
-    <label>Pickup place<input data-k="from"></label>
-    <label>Drop place<input data-k="to"></label>
-    <div class="row">
-      <label>Starting km<input data-k="start" type="number" min="0" step="any" inputmode="decimal"></label>
-      <label>Closing km<input data-k="end" type="number" min="0" step="any" inputmode="decimal"></label>
-    </div>
-    <label>Amount (₹)<input data-k="amount" type="number" min="0" step="any" inputmode="decimal"></label>
-  </div>
+<div class="trip">
+<div class="trip-head"><span class="title"></span><button type="button" class="remove">Remove</button></div>
+<label>Pickup place<input data-k="from"></label>
+<label>Drop place<input data-k="to"></label>
+<div class="row">
+<label>Starting km<input data-k="start" type="number" min="0" step="any" inputmode="decimal"></label>
+<label>Closing km<input data-k="end" type="number" min="0" step="any" inputmode="decimal"></label>
+</div>
+<label>Amount (₹)<input data-k="amount" type="number" min="0" step="any" inputmode="decimal"></label>
+</div>
 </template>
-
-<script>
-const $ = id => document.getElementById(id);
-const form = $('form'), tripsBox = $('trips');
-const DRIVER_KEYS = ['driver', 'driverPhone', 'vehicle', 'rate'];
-const KEYS = [...DRIVER_KEYS, 'customer', 'phone', 'date', 'extra', 'paid'];
-let number;
-
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const num = v => Math.max(0, parseFloat(v) || 0);
-const money = n => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
-const round = n => Math.round(n * 100) / 100;
-const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const newNumber = () => 'MC-' + today().replace(/-/g, '').slice(2) + '-' + String(Date.now()).slice(-4);
-const load = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
-const save = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} };
-const showDate = d => d ? d.split('-').reverse().join('-') : '';
-
-const km = t => (t.start !== '' && t.end !== '') ? round(Math.max(0, num(t.end) - num(t.start))) : 0;
-// A typed amount wins; otherwise km x rate.
-const fare = (t, d) => t.amount !== '' ? num(t.amount) : round(km(t) * num(d.rate));
-const total = d => round(d.trips.reduce((s, t) => s + fare(t, d), num(d.extra)));
-
-function addTrip(t) {
-  const last = tripsBox.lastElementChild;
-  // Next trip starts where the previous one ended.
-  if (!t && last) {
-    const to = last.querySelector('[data-k=to]');
-    t = { from: to.value, fromPos: to.dataset.pos, start: last.querySelector('[data-k=end]').value };
-  }
-  const el = $('tripTemplate').content.firstElementChild.cloneNode(true);
-  el.querySelectorAll('[data-k]').forEach(i => {
-    i.value = t?.[i.dataset.k] ?? '';
-    if (t?.[i.dataset.k + 'Pos']) i.dataset.pos = t[i.dataset.k + 'Pos'];
-  });
-  el.querySelector('.remove').onclick = () => { el.remove(); update(); };
-  tripsBox.append(el);
-}
-
-function read() {
-  const d = { number };
-  KEYS.forEach(k => d[k] = form.elements[k].value.trim());
-  d.trips = [...tripsBox.children].map(el =>
-    Object.fromEntries([...el.querySelectorAll('[data-k]')].flatMap(i =>
-      [[i.dataset.k, i.value.trim()], ...(i.dataset.pos ? [[i.dataset.k + 'Pos', i.dataset.pos]] : [])])));
-  return d;
-}
-
-const LOGO = `<svg viewBox="0 0 64 64" role="img" aria-label="Muthu Cabs logo">
+<script>(()=>{const i=t=>document.getElementById(t),b=i("form"),v=i("trips"),R=["driver","driverPhone","vehicle","rate"],W=[...R,"customer","phone","date","extra","paid"];let z;const p=t=>String(t??"").replace(/[&<>"']/g,e=>`&#${e.charCodeAt(0)};`),h=t=>Math.max(0,parseFloat(t)||0),f=t=>"₹"+t.toLocaleString("en-IN",{maximumFractionDigits:2}),w=t=>Math.round(t*100)/100,H=()=>{const t=new Date;return new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,10)},Q=()=>"MC-"+H().replace(/-/g,"").slice(2)+"-"+String(Date.now()).slice(-4),D=t=>{try{return JSON.parse(localStorage.getItem(t))||{}}catch{return{}}},F=(t,e)=>{try{localStorage.setItem(t,JSON.stringify(e))}catch{}},J=t=>t?t.split("-").reverse().join("-"):"",k=t=>t.start!==""&&t.end!==""?w(Math.max(0,h(t.end)-h(t.start))):0,P=(t,e)=>t.amount!==""?h(t.amount):w(k(t)*h(e.rate)),A=t=>w(t.trips.reduce((e,a)=>e+P(a,t),h(t.extra)));function K(t){const e=v.lastElementChild;if(!t&&e){const r=e.querySelector("[data-k=to]");t={from:r.value,fromPos:r.dataset.pos,start:e.querySelector("[data-k=end]").value}}const a=i("tripTemplate").content.firstElementChild.cloneNode(!0);a.querySelectorAll("[data-k]").forEach(r=>{r.value=t?.[r.dataset.k]??"",t?.[r.dataset.k+"Pos"]&&(r.dataset.pos=t[r.dataset.k+"Pos"])}),a.querySelector(".remove").onclick=()=>{a.remove(),S()},v.append(a)}function I(){const t={number:z};return W.forEach(e=>t[e]=b.elements[e].value.trim()),t.trips=[...v.children].map(e=>Object.fromEntries([...e.querySelectorAll("[data-k]")].flatMap(a=>[[a.dataset.k,a.value.trim()],...a.dataset.pos?[[a.dataset.k+"Pos",a.dataset.pos]]:[]]))),t}const tt=`<svg viewBox="0 0 64 64" role="img" aria-label="Muthu Cabs logo">
   <circle cx="32" cy="32" r="32" fill="#ffc61a"/>
   <rect x="26" y="12" width="12" height="7" rx="2" fill="#161616"/>
   <path d="M15 33l5-11q1-3 4-3h16q3 0 4 3l5 11q4 1 4 5v9H11v-9q0-4 4-5z" fill="#161616"/>
@@ -253,319 +81,38 @@ const LOGO = `<svg viewBox="0 0 64 64" role="img" aria-label="Muthu Cabs logo">
   <circle cx="19" cy="40" r="3" fill="#ffc61a"/><circle cx="45" cy="40" r="3" fill="#ffc61a"/>
   <rect x="26" y="39" width="12" height="3" rx="1.5" fill="#fff"/>
   <rect x="14" y="46" width="9" height="7" rx="2" fill="#161616"/><rect x="41" y="46" width="9" height="7" rx="2" fill="#161616"/>
-</svg>`;
-
-function render(d) {
-  const rows = d.trips.map((t, i) => `<tr>
-    <td>${i + 1}</td><td>${esc(t.from) || '-'}</td><td>${esc(t.to) || '-'}</td>
-    <td class="num">${esc(t.start) || '-'}</td><td class="num">${esc(t.end) || '-'}</td>
-    <td class="num">${km(t) || '-'}</td><td class="num">${money(fare(t, d))}</td></tr>`).join('');
-  const totalKm = round(d.trips.reduce((s, t) => s + km(t), 0));
-  const fares = round(total(d) - num(d.extra));
-  $('invoice').innerHTML = `
-    <header><div class="logo">${LOGO}<div><div class="brand">MUTHU CABS</div><div class="tag">Trip Invoice</div></div></div>
-      <div class="ref"><b>${esc(d.number)}</b><br>${esc(showDate(d.date))}</div></header>
+</svg>`;function V(t){const e=t.trips.map((o,l)=>`<tr>
+    <td>${l+1}</td><td>${p(o.from)||"-"}</td><td>${p(o.to)||"-"}</td>
+    <td class="num">${p(o.start)||"-"}</td><td class="num">${p(o.end)||"-"}</td>
+    <td class="num">${k(o)||"-"}</td><td class="num">${f(P(o,t))}</td></tr>`).join(""),a=w(t.trips.reduce((o,l)=>o+k(l),0)),r=w(A(t)-h(t.extra));i("invoice").innerHTML=`
+    <header><div class="logo">${tt}<div><div class="brand">MUTHU CABS</div><div class="tag">Trip Invoice</div></div></div>
+      <div class="ref"><b>${p(t.number)}</b><br>${p(J(t.date))}</div></header>
     <div class="meta">
-      <div><b>Billed to</b>${esc(d.customer) || '-'}<br>${esc(d.phone)}</div>
-      <div><b>Driver</b>${esc(d.driver) || '-'}<br>${esc(d.driverPhone)}<br>${esc(d.vehicle)}</div>
+      <div><b>Billed to</b>${p(t.customer)||"-"}<br>${p(t.phone)}</div>
+      <div><b>Driver</b>${p(t.driver)||"-"}<br>${p(t.driverPhone)}<br>${p(t.vehicle)}</div>
     </div>
     <div class="items"><table>
       <colgroup><col style="width:6%"><col style="width:22%"><col style="width:22%"><col style="width:14%"><col style="width:14%"><col style="width:7%"><col style="width:15%"></colgroup>
       <thead><tr><th>#</th><th>Pickup</th><th>Drop</th><th class="num">Start km</th><th class="num">Close km</th><th class="num">Km</th><th class="num">Fare</th></tr></thead>
-      <tbody>${rows}</tbody>
+      <tbody>${e}</tbody>
     </table></div>
     <div class="summary">
-      <div class="totals status ${d.paid === 'yes' ? 'yes' : 'no'}">
+      <div class="totals status ${t.paid==="yes"?"yes":"no"}">
         <div><span>Payment status</span></div>
-        <div class="grand"><span>${d.paid === 'yes' ? '✓ Paid' : 'X Not paid'}</span></div>
+        <div class="grand"><span>${t.paid==="yes"?"✓ Paid":"X Not paid"}</span></div>
       </div>
       <div class="totals">
-        <div><span>Total distance</span><span>${totalKm} km</span></div>
-        ${num(d.extra) ? `<div><span>Trip fare</span><span>${money(fares)}</span></div>
-        <div><span>Toll / parking / other</span><span>${money(num(d.extra))}</span></div>` : ''}
-        <div class="grand"><span>Total</span><span>${money(total(d))}</span></div>
+        <div><span>Total distance</span><span>${a} km</span></div>
+        ${h(t.extra)?`<div><span>Trip fare</span><span>${f(r)}</span></div>
+        <div><span>Toll / parking / other</span><span>${f(h(t.extra))}</span></div>`:""}
+        <div class="grand"><span>Total</span><span>${f(A(t))}</span></div>
       </div>
     </div>
-    <p class="thanks">Thank you for riding with Muthu Cabs!<br>This is a computer-generated invoice. No signature required.</p>`;
-  const route = routeMap(d.trips);
-  if (route) $('invoice').querySelector('.thanks').before(route);
-}
-
-// The invoice travels inside the link, so no server is needed.
-const encode = d => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(d))))
-  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const decode = s => JSON.parse(new TextDecoder().decode(
-  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
-
-function whatsappNumber(raw) {
-  let n = raw.replace(/\D/g, '').replace(/^0+/, '');
-  if (n.length === 10) n = '91' + n; // India
-  return n.length >= 11 && n.length <= 15 ? n : '';
-}
-
-function problem(d, needPhone = true) {
-  if (needPhone && !whatsappNumber(d.phone)) return 'Enter a valid customer WhatsApp number.';
-  if (!d.trips.length) return 'Add at least one trip.';
-  for (const [i, t] of d.trips.entries()) {
-    if (!t.from || !t.to) return `Trip ${i + 1}: enter pickup and drop place.`;
-    if (t.start !== '' && t.end !== '' && num(t.end) < num(t.start)) return `Trip ${i + 1}: closing km is less than starting km.`;
-    if (!fare(t, d)) return `Trip ${i + 1}: enter the amount, or rate per km with both km readings.`;
-  }
-  return '';
-}
-
-function message(d) {
-  const lines = ['*MUTHU CABS* - Invoice ' + d.number, 'Date: ' + showDate(d.date)];
-  if (d.customer) lines.push('Customer: ' + d.customer);
-  if (d.driver) lines.push('Driver: ' + [d.driver, d.driverPhone].filter(Boolean).join(', '));
-  if (d.vehicle) lines.push('Vehicle: ' + d.vehicle);
-  d.trips.forEach((t, i) => {
-    lines.push('', `*Trip ${i + 1}:* ${t.from} → ${t.to}`);
-    if (t.start !== '' && t.end !== '') lines.push(`Km: ${t.start} to ${t.end} (${km(t)} km)`);
-    lines.push('Amount: ' + money(fare(t, d)));
-  });
-  lines.push('');
-  if (num(d.extra)) lines.push('Toll / parking / other: ' + money(num(d.extra)));
-  lines.push('*Total: ' + money(total(d)) + '*', 'Payment: ' + (d.paid === 'yes' ? 'PAID' : 'X NOT PAID'));
-  if (location.protocol.startsWith('http')) lines.push('', 'View invoice: ' + location.origin + location.pathname + '#i=' + encode(d));
-  return lines.join('\n');
-}
-
-function update() {
-  [...tripsBox.children].forEach((el, i) => {
-    el.querySelector('.title').textContent = 'Trip ' + (i + 1);
-    const t = Object.fromEntries([...el.querySelectorAll('[data-k]')].map(x => [x.dataset.k, x.value]));
-    const auto = round(km(t) * num(form.elements.rate.value));
-    el.querySelector('[data-k=amount]').placeholder = auto ? `${auto} (auto)` : '';
-  });
-  const d = read();
-  render(d);
-  $('pdf').textContent = 'Send PDF';
-  drawMap(d.trips);
-  $('error').textContent = '';
-  save('muthu-draft', d);
-  save('muthu-driver', Object.fromEntries(DRIVER_KEYS.map(k => [k, d[k]])));
-}
-
-function fill(d) {
-  number = d.number || newNumber();
-  KEYS.forEach(k => form.elements[k].value = d[k] ?? (k === 'date' ? today() : k === 'paid' ? 'no' : ''));
-  tripsBox.textContent = '';
-  (d.trips?.length ? d.trips : [{}]).forEach(addTrip);
-  update();
-}
-
-// Pickups and drops that have a map position, in trip order.
-function stopsOf(trips) {
-  const stops = [];
-  trips.forEach(t => [t.fromPos, t.toPos].forEach(p => { if (p && p !== stops.at(-1)) stops.push(p); }));
-  return stops;
-}
-
-// Map on the invoice: plain tile images placed in percentages, so it scales to any width and prints.
-let routeKey = '', routeEl = null;
-
-function routeMap(trips) {
-  const stops = stopsOf(trips), key = stops.join(';');
-  if (key === routeKey) return routeEl; // reuse, so typing does not reload the tiles
-  routeKey = key;
-  routeEl = null;
-  // Positions may come from a shared link, so accept only sane numbers.
-  const points = stops.map(p => String(p).split(',').map(Number))
-    .filter(([lat, lon]) => Math.abs(lat) < 85 && Math.abs(lon) <= 180);
-  if (!points.length) return null;
-  const [W, H] = window.innerWidth <= 520 ? [360, 280] : [700, 340];
-  const project = ([lat, lon], size) => [(lon + 180) / 360 * size, (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * size];
-  let z = 15, px, xs, ys;
-  for (;; z--) { // closest zoom that still fits every stop
-    px = points.map(p => project(p, 256 * 2 ** z));
-    xs = px.map(p => p[0]);
-    ys = px.map(p => p[1]);
-    if (z === 0 || (Math.max(...xs) - Math.min(...xs) <= W - 80 && Math.max(...ys) - Math.min(...ys) <= H - 80)) break;
-  }
-  const left = (Math.min(...xs) + Math.max(...xs) - W) / 2, top = (Math.min(...ys) + Math.max(...ys) - H) / 2;
-  let tiles = '';
-  for (let x = Math.floor(left / 256); x * 256 < left + W; x++)
-    for (let y = Math.floor(top / 256); y * 256 < top + H; y++)
-      if (x >= 0 && y >= 0 && x < 2 ** z && y < 2 ** z)
-        tiles += `<img alt="" crossorigin="anonymous" src="https://tile.openstreetmap.org/${z}/${x}/${y}.png" style="left:${(x * 256 - left) / W * 100}%;top:${(y * 256 - top) / H * 100}%;width:${25600 / W}%;height:${25600 / H}%">`;
-  const at = px.map(([x, y]) => [x - left, y - top]);
-  routeEl = document.createElement('div');
-  routeEl.className = W < H * 1.5 ? 'route tall' : 'route';
-  routeEl.style.aspectRatio = `${W} / ${H}`;
-  routeEl.dataset.ratio = H / W;
-  routeEl.innerHTML = `${tiles}<svg viewBox="0 0 ${W} ${H}">
-    <polyline points="${at.join(' ')}" fill="none" stroke="#161616" stroke-width="3" stroke-dasharray="8 8"/>
-    ${at.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="15" fill="#161616" stroke="#ffc61a" stroke-width="3"/>
-      <text x="${x}" y="${y + 5}" fill="#fff" font-size="15" font-weight="bold" text-anchor="middle">${i + 1}</text>`).join('')}
-  </svg><small>© OpenStreetMap contributors</small>`;
-  return routeEl;
-}
-
-// Map preview: a numbered pin for each picked place, joined in trip order.
-let map, pins, shown = '';
-
-function drawMap(trips) {
-  if (!window.L) return; // map library did not load; the invoice still works
-  const stops = stopsOf(trips), key = stops.join(';');
-  if (key === shown) return;
-  shown = key;
-  $('map').hidden = !stops.length;
-  if (!stops.length) return;
-  if (!map) {
-    map = L.map('map', { scrollWheelZoom: false });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(map);
-    pins = L.layerGroup().addTo(map);
-  }
-  pins.clearLayers();
-  const points = stops.map(p => p.split(',').map(Number));
-  points.forEach((p, i) => L.marker(p, { icon: L.divIcon({ className: 'pin', html: String(i + 1), iconSize: [24, 24] }) }).addTo(pins));
-  L.polyline(points, { color: '#161616', weight: 3, dashArray: '6 6' }).addTo(pins);
-  map.invalidateSize();
-  map.fitBounds(points, { padding: [30, 30], maxZoom: 15 });
-}
-
-// Place suggestions from OpenStreetMap (Photon). Typing by hand always works.
-let searchTimer, searchAbort;
-
-function closePlaces() {
-  clearTimeout(searchTimer);
-  searchAbort?.abort();
-  document.querySelector('.places')?.remove();
-}
-
-const placeName = p => [...new Set([p.name, p.district, p.city || p.county].filter(Boolean))].join(', ') || p.state;
-
-async function searchPlaces(input) {
-  searchAbort = new AbortController();
-  // lat/lon only ranks places near Chennai higher.
-  const url = 'https://photon.komoot.io/api/?limit=5&lang=en&lat=13.08&lon=80.27&q=' + encodeURIComponent(input.value.trim());
-  try {
-    const res = await fetch(url, { signal: searchAbort.signal });
-    if (!res.ok) return;
-    const places = new Map();
-    (await res.json()).features.forEach(f => {
-      const name = placeName(f.properties), [lon, lat] = f.geometry.coordinates;
-      if (name && !places.has(name)) places.set(name, `${lat},${lon}`);
-    });
-    if (document.activeElement !== input || !places.size) return;
-    const list = document.createElement('div');
-    list.className = 'places';
-    list.onmousedown = e => e.preventDefault(); // keep focus on the input while picking
-    places.forEach((pos, name) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = name;
-      b.onclick = () => { input.value = name; input.dataset.pos = pos; closePlaces(); update(); };
-      list.append(b);
-    });
-    input.parentElement.after(list);
-  } catch {} // offline or cancelled: no suggestions
-}
-
-tripsBox.addEventListener('input', e => {
-  if (!['from', 'to'].includes(e.target.dataset.k)) return;
-  delete e.target.dataset.pos; // typed by hand: the old pin no longer applies
-  closePlaces();
-  if (e.target.value.trim().length >= 3) searchTimer = setTimeout(searchPlaces, 400, e.target);
-});
-tripsBox.addEventListener('focusout', e => {
-  if (!e.relatedTarget?.closest('.places')) closePlaces();
-});
-
-form.addEventListener('input', update);
-form.addEventListener('submit', e => e.preventDefault());
-$('addTrip').onclick = () => { addTrip(); update(); };
-$('print').onclick = () => window.print();
-$('pdf').onclick = sendPdf;
-$('reset').onclick = () => { if (confirm('Clear this invoice and start a new one?')) fill(load('muthu-driver')); };
-$('send').onclick = () => {
-  const d = read(), err = problem(d);
-  $('error').textContent = err;
-  if (err) return $('error').scrollIntoView({ block: 'center' });
-  const url = `https://wa.me/${whatsappNumber(d.phone)}?text=${encodeURIComponent(message(d))}`;
-  if (!window.open(url, '_blank')) location.href = url;
-};
-
-async function makePdf(number) {
-  // The class goes on the live invoice because html2canvas reads ::before styles from it.
-  $('invoice').classList.add('pdf');
-  const canvas = await html2canvas($('invoice'), {
-    scale: 2, useCORS: true, backgroundColor: '#fff',
-    windowWidth: 1000, // lay the copy out as on a computer, even on a phone
-    onclone: doc => {
-      const el = doc.getElementById('invoice');
-      el.style.left = '0';
-      // html2canvas ignores aspect-ratio and CSS-sized SVG, so give pixel sizes.
-      const route = el.querySelector('.route');
-      if (route) route.style.height = route.clientWidth * route.dataset.ratio + 'px';
-      el.querySelectorAll('svg').forEach(svg => {
-        const box = svg.getBoundingClientRect();
-        svg.setAttribute('width', box.width);
-        svg.setAttribute('height', box.height);
-      });
-    }
-  }).finally(() => $('invoice').classList.remove('pdf'));
-  // One page as tall as the invoice (at least A4), so no row is ever cut in half.
-  const height = Math.max(297, 210 * canvas.height / canvas.width);
-  const pdf = new jspdf.jsPDF({ unit: 'mm', format: [210, height], compress: true });
-  pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 210 * canvas.height / canvas.width);
-  return new File([pdf.output('blob')], `MuthuCabs-${number}.pdf`, { type: 'application/pdf' });
-}
-
-let ready = null; // the last PDF made, so a second tap can share it at once
-
-async function sendPdf() {
-  const d = read(), err = problem(d, false), button = $('pdf');
-  $('error').textContent = err;
-  if (err) return $('error').scrollIntoView({ block: 'center' });
-  if (!window.html2canvas || !window.jspdf) return $('error').textContent = 'PDF tool did not load. Check the internet and reload.';
-  const key = JSON.stringify(d);
-  button.disabled = true;
-  button.textContent = 'Making PDF…';
-  try {
-    if (ready?.key !== key) ready = { key, file: await makePdf(d.number) };
-    button.textContent = 'Send PDF';
-    if (navigator.canShare?.({ files: [ready.file] })) {
-      await navigator.share({ files: [ready.file] });
-    } else { // no file sharing here (most computers): download it instead
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(ready.file);
-      a.download = ready.file.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      $('error').textContent = 'PDF downloaded. Attach it in WhatsApp.';
-    }
-  } catch (e) {
-    // Phones only allow sharing right after a tap; a slow PDF needs one more.
-    if (e.name === 'NotAllowedError') button.textContent = 'PDF ready - tap to send';
-    else if (e.name !== 'AbortError') {
-      button.textContent = 'Send PDF';
-      $('error').textContent = 'Could not make the PDF. Use Print / Save as PDF instead.';
-    }
-  } finally {
-    button.disabled = false;
-  }
-}
-
-// Opening a shared link shows only the invoice, without touching saved data.
-function start() {
-  if (location.hash.startsWith('#i=')) {
-    try {
-      const d = decode(location.hash.slice(3));
-      render(d);
-      form.hidden = $('bar').hidden = $('reset').hidden = true;
-      document.body.classList.add('view');
-      return;
-    } catch { alert('This invoice link is incomplete or damaged.'); }
-  }
-  const draft = load('muthu-draft');
-  fill(draft.number ? draft : load('muthu-driver'));
-}
-window.addEventListener('hashchange', () => location.reload());
-start();
-</script>
+    <p class="thanks">Thank you for riding with Muthu Cabs!<br>This is a computer-generated invoice. No signature required.</p>`;const n=nt(t.trips);n&&i("invoice").querySelector(".thanks").before(n)}const et=t=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(t)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),at=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),e=>e.charCodeAt(0))));function _(t){let e=t.replace(/\D/g,"").replace(/^0+/,"");return e.length===10&&(e="91"+e),e.length>=11&&e.length<=15?e:""}function G(t,e=!0){if(e&&!_(t.phone))return"Enter a valid customer WhatsApp number.";if(!t.trips.length)return"Add at least one trip.";for(const[a,r]of t.trips.entries()){if(!r.from||!r.to)return`Trip ${a+1}: enter pickup and drop place.`;if(r.start!==""&&r.end!==""&&h(r.end)<h(r.start))return`Trip ${a+1}: closing km is less than starting km.`;if(!P(r,t))return`Trip ${a+1}: enter the amount, or rate per km with both km readings.`}return""}function rt(t){const e=["*MUTHU CABS* - Invoice "+t.number,"Date: "+J(t.date)];return t.customer&&e.push("Customer: "+t.customer),t.driver&&e.push("Driver: "+[t.driver,t.driverPhone].filter(Boolean).join(", ")),t.vehicle&&e.push("Vehicle: "+t.vehicle),t.trips.forEach((a,r)=>{e.push("",`*Trip ${r+1}:* ${a.from} → ${a.to}`),a.start!==""&&a.end!==""&&e.push(`Km: ${a.start} to ${a.end} (${k(a)} km)`),e.push("Amount: "+f(P(a,t)))}),e.push(""),h(t.extra)&&e.push("Toll / parking / other: "+f(h(t.extra))),e.push("*Total: "+f(A(t))+"*","Payment: "+(t.paid==="yes"?"PAID":"X NOT PAID")),location.protocol.startsWith("http")&&e.push("","View invoice: "+location.origin+location.pathname+"#i="+et(t)),e.join(`
+`)}function S(){[...v.children].forEach((e,a)=>{e.querySelector(".title").textContent="Trip "+(a+1);const r=Object.fromEntries([...e.querySelectorAll("[data-k]")].map(o=>[o.dataset.k,o.value])),n=w(k(r)*h(b.elements.rate.value));e.querySelector("[data-k=amount]").placeholder=n?`${n} (auto)`:""});const t=I();V(t),i("pdf").textContent="Send PDF",ot(t.trips),i("error").textContent="",F("muthu-draft",t),F("muthu-driver",Object.fromEntries(R.map(e=>[e,t[e]])))}function Z(t){z=t.number||Q(),W.forEach(e=>b.elements[e].value=t[e]??(e==="date"?H():e==="paid"?"no":"")),v.textContent="",(t.trips?.length?t.trips:[{}]).forEach(K),S()}function X(t){const e=[];return t.forEach(a=>[a.fromPos,a.toPos].forEach(r=>{r&&r!==e.at(-1)&&e.push(r)})),e}let U="",m=null;function nt(t){const e=X(t),a=e.join(";");if(a===U)return m;U=a,m=null;const r=e.map(s=>String(s).split(",").map(Number)).filter(([s,d])=>Math.abs(s)<85&&Math.abs(d)<=180);if(!r.length)return null;const[n,o]=window.innerWidth<=520?[360,280]:[700,340],l=([s,d],M)=>[(d+180)/360*M,(1-Math.asinh(Math.tan(s*Math.PI/180))/Math.PI)/2*M];let c=15,u,$,x;for(;u=r.map(s=>l(s,256*2**c)),$=u.map(s=>s[0]),x=u.map(s=>s[1]),!(c===0||Math.max(...$)-Math.min(...$)<=n-80&&Math.max(...x)-Math.min(...x)<=o-80);c--);const E=(Math.min(...$)+Math.max(...$)-n)/2,C=(Math.min(...x)+Math.max(...x)-o)/2;let O="";for(let s=Math.floor(E/256);s*256<E+n;s++)for(let d=Math.floor(C/256);d*256<C+o;d++)s>=0&&d>=0&&s<2**c&&d<2**c&&(O+=`<img alt="" crossorigin="anonymous" src="https://tile.openstreetmap.org/${c}/${s}/${d}.png" style="left:${(s*256-E)/n*100}%;top:${(d*256-C)/o*100}%;width:${25600/n}%;height:${25600/o}%">`);const q=u.map(([s,d])=>[s-E,d-C]);return m=document.createElement("div"),m.className=n<o*1.5?"route tall":"route",m.style.aspectRatio=`${n} / ${o}`,m.dataset.ratio=o/n,m.innerHTML=`${O}<svg viewBox="0 0 ${n} ${o}">
+    <polyline points="${q.join(" ")}" fill="none" stroke="#161616" stroke-width="3" stroke-dasharray="8 8"/>
+    ${q.map(([s,d],M)=>`<circle cx="${s}" cy="${d}" r="15" fill="#161616" stroke="#ffc61a" stroke-width="3"/>
+      <text x="${s}" y="${d+5}" fill="#fff" font-size="15" font-weight="bold" text-anchor="middle">${M+1}</text>`).join("")}
+  </svg><small>© OpenStreetMap contributors</small>`,m}let g,T,B="";function ot(t){if(!window.L)return;const e=X(t),a=e.join(";");if(a===B||(B=a,i("map").hidden=!e.length,!e.length))return;g||(g=L.map("map",{scrollWheelZoom:!1}),L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(g),T=L.layerGroup().addTo(g)),T.clearLayers();const r=e.map(n=>n.split(",").map(Number));r.forEach((n,o)=>L.marker(n,{icon:L.divIcon({className:"pin",html:String(o+1),iconSize:[24,24]})}).addTo(T)),L.polyline(r,{color:"#161616",weight:3,dashArray:"6 6"}).addTo(T),g.invalidateSize(),g.fitBounds(r,{padding:[30,30],maxZoom:15})}let Y,j;function N(){clearTimeout(Y),j?.abort(),document.querySelector(".places")?.remove()}const it=t=>[...new Set([t.name,t.district,t.city||t.county].filter(Boolean))].join(", ")||t.state;async function st(t){j=new AbortController;const e="https://photon.komoot.io/api/?limit=5&lang=en&lat=13.08&lon=80.27&q="+encodeURIComponent(t.value.trim());try{const a=await fetch(e,{signal:j.signal});if(!a.ok)return;const r=new Map;if((await a.json()).features.forEach(o=>{const l=it(o.properties),[c,u]=o.geometry.coordinates;l&&!r.has(l)&&r.set(l,`${u},${c}`)}),document.activeElement!==t||!r.size)return;const n=document.createElement("div");n.className="places",n.onmousedown=o=>o.preventDefault(),r.forEach((o,l)=>{const c=document.createElement("button");c.type="button",c.textContent=l,c.onclick=()=>{t.value=l,t.dataset.pos=o,N(),S()},n.append(c)}),t.parentElement.after(n)}catch{}}v.addEventListener("input",t=>{["from","to"].includes(t.target.dataset.k)&&(delete t.target.dataset.pos,N(),t.target.value.trim().length>=3&&(Y=setTimeout(st,400,t.target)))});v.addEventListener("focusout",t=>{t.relatedTarget?.closest(".places")||N()});b.addEventListener("input",S);b.addEventListener("submit",t=>t.preventDefault());i("addTrip").onclick=()=>{K(),S()};i("print").onclick=()=>window.print();i("pdf").onclick=ct;i("reset").onclick=()=>{confirm("Clear this invoice and start a new one?")&&Z(D("muthu-driver"))};i("send").onclick=()=>{const t=I(),e=G(t);if(i("error").textContent=e,e)return i("error").scrollIntoView({block:"center"});const a=`https://wa.me/${_(t.phone)}?text=${encodeURIComponent(rt(t))}`;window.open(a,"_blank")||(location.href=a)};async function lt(t){i("invoice").classList.add("pdf");const e=await html2canvas(i("invoice"),{scale:2,useCORS:!0,backgroundColor:"#fff",windowWidth:1e3,onclone:n=>{const o=n.getElementById("invoice");o.style.left="0";const l=o.querySelector(".route");l&&(l.style.height=l.clientWidth*l.dataset.ratio+"px"),o.querySelectorAll("svg").forEach(c=>{const u=c.getBoundingClientRect();c.setAttribute("width",u.width),c.setAttribute("height",u.height)})}}).finally(()=>i("invoice").classList.remove("pdf")),a=Math.max(297,210*e.height/e.width),r=new jspdf.jsPDF({unit:"mm",format:[210,a],compress:!0});return r.addImage(e.toDataURL("image/jpeg",.92),"JPEG",0,0,210,210*e.height/e.width),new File([r.output("blob")],`MuthuCabs-${t}.pdf`,{type:"application/pdf"})}let y=null;async function ct(){const t=I(),e=G(t,!1),a=i("pdf");if(i("error").textContent=e,e)return i("error").scrollIntoView({block:"center"});if(!window.html2canvas||!window.jspdf)return i("error").textContent="PDF tool did not load. Check the internet and reload.";const r=JSON.stringify(t);a.disabled=!0,a.textContent="Making PDF…";try{if(y?.key!==r&&(y={key:r,file:await lt(t.number)}),a.textContent="Send PDF",navigator.canShare?.({files:[y.file]}))await navigator.share({files:[y.file]});else{const n=document.createElement("a");n.href=URL.createObjectURL(y.file),n.download=y.file.name,n.click(),setTimeout(()=>URL.revokeObjectURL(n.href),1e4),i("error").textContent="PDF downloaded. Attach it in WhatsApp."}}catch(n){n.name==="NotAllowedError"?a.textContent="PDF ready - tap to send":n.name!=="AbortError"&&(a.textContent="Send PDF",i("error").textContent="Could not make the PDF. Use Print / Save as PDF instead.")}finally{a.disabled=!1}}function dt(){if(location.hash.startsWith("#i="))try{const e=at(location.hash.slice(3));V(e),b.hidden=i("bar").hidden=i("reset").hidden=!0,document.body.classList.add("view");return}catch{alert("This invoice link is incomplete or damaged.")}const t=D("muthu-draft");Z(t.number?t:D("muthu-driver"))}window.addEventListener("hashchange",()=>location.reload());dt();})();</script>
 </body>
 </html>
